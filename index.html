@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Lista del Súper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .item-checked {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .category-pill.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .list-enter {
+            animation: slideIn 0.2s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-20">
+
+    <!-- Header -->
+    <header class="bg-white border-b sticky top-0 z-40 px-4 py-4 shadow-sm">
+        <div class="max-w-2xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 p-2.5 rounded-xl text-white shadow-lg shadow-blue-200">
+                    <i class="fas fa-clipboard-check text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Mi Lista <span class="text-blue-600">Súper</span></h1>
+                    <p id="list-stats" class="text-xs text-slate-500 font-medium">0 artículos marcados</p>
+                </div>
+            </div>
+            <button onclick="clearCompleted()" class="text-xs font-bold text-red-500 hover:bg-red-50 px-3 py-2 rounded-lg transition-colors">
+                LIMPIAR MARCADOS
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto px-4 py-6 space-y-8">
+        
+        <!-- Formulario para agregar productos manual -->
+        <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+            <div class="flex gap-2">
+                <input type="text" id="custom-item" placeholder="Ej: Jabón, Manzanas..." 
+                       class="flex-1 bg-slate-100 border-none rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm">
+                <button onclick="addCustomItem()" class="bg-blue-600 text-white px-5 rounded-xl font-bold hover:bg-blue-700 active:scale-95 transition-all">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Tu Lista Activa -->
+        <section>
+            <h2 class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                <i class="fas fa-list-ul text-[10px]"></i> Artículos en la lista
+            </h2>
+            <div id="shopping-list" class="space-y-3">
+                <!-- Los items de la lista se inyectan aquí -->
+            </div>
+        </section>
+
+        <!-- Sugerencias / Catálogo Ampliado -->
+        <section>
+            <h2 class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">Sugerencias rápidas</h2>
+            
+            <div class="flex gap-2 overflow-x-auto no-scrollbar mb-4">
+                <button onclick="filterSuggestions('Todas')" class="category-pill active px-4 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold transition-all">Todas</button>
+                <button onclick="filterSuggestions('Frutas')" class="category-pill px-4 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold transition-all">Frutas/Verduras</button>
+                <button onclick="filterSuggestions('Lácteos')" class="category-pill px-4 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold transition-all">Lácteos</button>
+                <button onclick="filterSuggestions('Carnes')" class="category-pill px-4 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold transition-all">Carnes</button>
+                <button onclick="filterSuggestions('Despensa')" class="category-pill px-4 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold transition-all">Despensa</button>
+                <button onclick="filterSuggestions('Limpieza')" class="category-pill px-4 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold transition-all">Limpieza</button>
+            </div>
+
+            <div id="suggestions-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <!-- Sugerencias dinámicas -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Botón para borrar todo -->
+    <div class="fixed bottom-6 right-6">
+        <button onclick="resetApp()" class="w-12 h-12 bg-slate-800 text-white rounded-full shadow-xl flex items-center justify-center hover:bg-black transition-all active:scale-90" title="Borrar todo">
+            <i class="fas fa-trash-can"></i>
+        </button>
+    </div>
+
+    <script>
+        // Catálogo extendido de sugerencias
+        const suggestions = [
+            // Frutas y Verduras
+            { id: 1, name: 'Lechuga', category: 'Frutas', icon: 'fa-leaf' },
+            { id: 2, name: 'Tomates', category: 'Frutas', icon: 'fa-apple-whole' },
+            { id: 3, name: 'Cebolla', category: 'Frutas', icon: 'fa-circle' },
+            { id: 4, name: 'Aguacate', category: 'Frutas', icon: 'fa-seedling' },
+            { id: 5, name: 'Plátanos', category: 'Frutas', icon: 'fa-lemon' },
+            { id: 6, name: 'Papas', category: 'Frutas', icon: 'fa-mountain' },
+            
+            // Lácteos y Huevos
+            { id: 7, name: 'Leche', category: 'Lácteos', icon: 'fa-bottle-water' },
+            { id: 8, name: 'Huevos', category: 'Lácteos', icon: 'fa-egg' },
+            { id: 9, name: 'Queso', category: 'Lácteos', icon: 'fa-cheese' },
+            { id: 10, name: 'Mantequilla', category: 'Lácteos', icon: 'fa-square' },
+            { id: 11, name: 'Yogurt', category: 'Lácteos', icon: 'fa-ice-cream' },
+            
+            // Carnes
+            { id: 12, name: 'Pollo', category: 'Carnes', icon: 'fa-drumstick-bite' },
+            { id: 13, name: 'Carne Molida', category: 'Carnes', icon: 'fa-bacon' },
+            { id: 14, name: 'Pescado', category: 'Carnes', icon: 'fa-fish' },
+            { id: 15, name: 'Jamón', category: 'Carnes', icon: 'fa-meat' },
+            
+            // Despensa
+            { id: 16, name: 'Pan', category: 'Despensa', icon: 'fa-bread-slice' },
+            { id: 17, name: 'Arroz', category: 'Despensa', icon: 'fa-bowl-rice' },
+            { id: 18, name: 'Pasta', category: 'Despensa', icon: 'fa-spaghetti-monster-flying' },
+            { id: 19, name: 'Café', category: 'Despensa', icon: 'fa-mug-hot' },
+            { id: 20, name: 'Aceite', category: 'Despensa', icon: 'fa-oil-can' },
+            { id: 21, name: 'Sal', category: 'Despensa', icon: 'fa-mortar-pestle' },
+            
+            // Limpieza y Cuidado
+            { id: 22, name: 'Detergente', category: 'Limpieza', icon: 'fa-soap' },
+            { id: 23, name: 'Papel Higiénico', category: 'Limpieza', icon: 'fa-toilet-paper' },
+            { id: 24, name: 'Shampoo', category: 'Limpieza', icon: 'fa-pump-medical' },
+            { id: 25, name: 'Pasta Dental', category: 'Limpieza', icon: 'fa-tooth' },
+            { id: 26, name: 'Lavaplatos', category: 'Limpieza', icon: 'fa-hands-bubbles' }
+        ];
+
+        let shoppingList = JSON.parse(localStorage.getItem('my_super_list_v2')) || [];
+
+        function init() {
+            renderList();
+            renderSuggestions();
+            updateStats();
+        }
+
+        function renderList() {
+            const container = document.getElementById('shopping-list');
+            
+            if (shoppingList.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fas fa-shopping-cart text-4xl mb-3 opacity-20"></i>
+                        <p>Tu lista está vacía.<br>Agrega productos arriba.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = shoppingList.map((item, index) => `
+                <div class="list-enter flex items-center gap-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-100 group">
+                    <button onclick="toggleCheck(${index})" class="w-6 h-6 rounded-full border-2 ${item.checked ? 'bg-blue-500 border-blue-500' : 'border-slate-200'} flex items-center justify-center transition-all">
+                        ${item.checked ? '<i class="fas fa-check text-[10px] text-white"></i>' : ''}
+                    </button>
+                    <span onclick="toggleCheck(${index})" class="flex-1 text-sm font-medium ${item.checked ? 'item-checked text-slate-400' : 'text-slate-700'} cursor-pointer">
+                        ${item.name}
+                    </span>
+                    <button onclick="removeItem(${index})" class="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <i class="fas fa-trash text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+            
+            saveData();
+        }
+
+        function renderSuggestions(category = 'Todas') {
+            const container = document.getElementById('suggestions-grid');
+            const filtered = category === 'Todas' ? suggestions : suggestions.filter(s => s.category === category);
+            
+            container.innerHTML = filtered.map(s => `
+                <button onclick="addFromSuggestion('${s.name}')" class="flex flex-col items-center justify-center p-3 bg-white rounded-xl border border-slate-100 shadow-sm hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95">
+                    <i class="fas ${s.icon} text-blue-500 mb-2"></i>
+                    <span class="text-[10px] font-bold text-slate-600 text-center leading-tight">${s.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function filterSuggestions(category) {
+            document.querySelectorAll('.category-pill').forEach(btn => {
+                btn.classList.toggle('active', btn.innerText.includes(category));
+            });
+            renderSuggestions(category);
+        }
+
+        function addCustomItem() {
+            const input = document.getElementById('custom-item');
+            const name = input.value.trim();
+            if (name) {
+                shoppingList.unshift({ name, checked: false });
+                input.value = '';
+                renderList();
+                updateStats();
+            }
+        }
+
+        function addFromSuggestion(name) {
+            if (!shoppingList.some(i => i.name === name)) {
+                shoppingList.unshift({ name, checked: false });
+                renderList();
+                updateStats();
+            }
+        }
+
+        function toggleCheck(index) {
+            shoppingList[index].checked = !shoppingList[index].checked;
+            renderList();
+            updateStats();
+        }
+
+        function removeItem(index) {
+            shoppingList.splice(index, 1);
+            renderList();
+            updateStats();
+        }
+
+        function clearCompleted() {
+            shoppingList = shoppingList.filter(i => !i.checked);
+            renderList();
+            updateStats();
+        }
+
+        function updateStats() {
+            const total = shoppingList.length;
+            const checked = shoppingList.filter(i => i.checked).length;
+            const stats = document.getElementById('list-stats');
+            stats.innerText = `${checked} de ${total} artículos marcados`;
+        }
+
+        function saveData() {
+            localStorage.setItem('my_super_list_v2', JSON.stringify(shoppingList));
+        }
+
+        function resetApp() {
+            if (confirm('¿Quieres borrar toda la lista?')) {
+                shoppingList = [];
+                renderList();
+                updateStats();
+            }
+        }
+
+        document.getElementById('custom-item').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addCustomItem();
+        });
+
+        init();
+    </script>
+</body>
+</html>
